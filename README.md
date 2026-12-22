@@ -32,8 +32,8 @@
 | 7、10 | `echo_plan.py`、`vendor/echo/csrc/echo/echo_lru_decode_tiles.h` | HTD、DTH、LRU 和空闲槽等元数据跨步驻留在 NPU。组内共享缺失位置和目标槽号，每层的 KV 数据独立。 |
 | 8、12 | `profiles/open-swe100-four-layer/mtp/fixed/REPORT.md`、同目录 `summary.csv` | 40K 单卡第 7–10 层。242.05 µs 是 BS16、MTP3 后续步配对节省中位数；不是整网单 token 节省。 |
 | 9 | `integration/README.md`、`echo_plan.py`、`integration/echo_sparse_kv.py` | 同一请求在同一主模型层的多行查询共用热槽，各行按自己的槽号清单读取。图中八次访问、两条补入均为示意。 |
-| 13 | `profiles/full-200k/mindstudio/load-coverage.csv.gz`、同目录 `LOAD_COVERAGE.md` | 只统计 history。图示取 BS32、rank 6、回放 2、消费层 44。2,688 次均在同步点前就绪，不能据此直接推算吞吐。 |
+| 13 | `profiles/full-200k/mindstudio/load-coverage.csv.gz`、同目录 `LOAD_COVERAGE.md` | 只统计 history。图示取 BS32、rank 6、回放 2、消费层 44。2,688 次历史预取均在下一层检查数据前完成，最少提前 187.96 µs。 |
 | 14 | `profiles/open-swe-256k/REPORT.md`、同目录 `decode-evidence.json.gz` | 八卡同版串行与预取对照，每档一轮。45 对请求各 1,024 个输出 ID 一致；两模式均有与 TP8 预填充参考不一致的请求。 |
-| 15–16 | `profiles/page-prefetch/REPORT.md`、同目录 `runs.csv`、`owners.csv.gz` | 八卡 256K、16 路、每请求 512 个输出，三轮中位数。组首先按请求选行，再按逻辑页号取值。按行查询的 +5.94% 与第 14 页的预取收益来自不同实验，不能叠加。 |
+| 15–16 | `profiles/page-prefetch/REPORT.md`、同目录 `runs.csv`、`owners.csv.gz` | 八卡 256K、16 路、每请求 512 个输出，三轮中位数。组首先选请求 B 的页表行，再按逻辑页号取值。两种查法都只搬缺失的 KV 行。按行查询的 +5.94% 与第 14 页的预取收益来自不同实验，不能叠加。 |
 
 HTML 使用 Noto Sans SC 字体子集，字体版权与 SIL Open Font License 1.1 已随文件内嵌。
