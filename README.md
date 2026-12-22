@@ -17,8 +17,8 @@
 | 建议时间 | 页码 | 讲什么 |
 | --- | --- | --- |
 | 00:00–03:15 | 1–5 | 从会议纪要问答讲到推理、注意力、缓存和 256K 容量 |
-| 03:15–06:20 | 6–8 | 看 Echo 如何在 NPU 上维护映射和空闲槽，生成缺项清单，供组内 4 层共用 |
-| 06:20–09:55 | 9–11 | 先看跨层预取，再用位置 50–53 讲 MTP3 的尾部刷新和四行共享缓冲区 |
+| 03:15–07:45 | 6–9 | Echo 在 NPU 上查表、分槽，再看 MTP3 如何刷新尾部、让四行查询共用一份缓冲区 |
+| 07:45–09:55 | 10–11 | 从组内共享取数计划，讲到第 7 层计算时提前搬入第 8 层的历史 KV |
 | 09:55–12:50 | 12–14 | 四层回放、八卡时间线和整网预取开关实验 |
 | 12:50–15:00 | 15–17 | 算出位置 130 的物理页和偏移，跟着这条 KV 走完最终方案，再讨论 |
 
@@ -28,10 +28,10 @@
 
 | 页码 | 原项目记录 | 如何读 |
 | --- | --- | --- |
-| 5–10 | `integration/README.md`、`integration/echo_sparse_kv.py`、`integration/vllm_hooks.py`、`EIGHT_CARD_HANDOFF.md` | 选择位置由模型完成，Echo 管槽位和缺项。每行 BF16 主 KV 为 1,152 B；288 MiB 和 9 MiB 是单请求单层净载荷推算，不是整卡实测。 |
-| 7–8 | `echo_plan.py`、`vendor/echo/csrc/echo/echo_lru_decode_tiles.h` | HTD、DTH、LRU 和空闲槽等元数据跨步驻留在 NPU。组内共享缺失位置和目标槽号，每层的 KV 数据独立。 |
-| 10、12 | `profiles/open-swe100-four-layer/mtp/fixed/REPORT.md`、同目录 `summary.csv` | 40K 单卡第 7–10 层。242.05 µs 是 BS16、MTP3 后续步配对节省中位数；不是整网单 token 节省。 |
-| 11 | `integration/README.md`、`echo_plan.py`、`integration/echo_sparse_kv.py` | 同一请求在同一主模型层的多行查询共用热槽，各行按自己的槽号清单读取。图中八次访问、两条补入均为示意。 |
+| 5–11 | `integration/README.md`、`integration/echo_sparse_kv.py`、`integration/vllm_hooks.py`、`EIGHT_CARD_HANDOFF.md` | 选择位置由模型完成，Echo 管槽位和缺项。每行 BF16 主 KV 为 1,152 B；288 MiB 和 9 MiB 是单请求单层净载荷推算，不是整卡实测。 |
+| 7、10 | `echo_plan.py`、`vendor/echo/csrc/echo/echo_lru_decode_tiles.h` | HTD、DTH、LRU 和空闲槽等元数据跨步驻留在 NPU。组内共享缺失位置和目标槽号，每层的 KV 数据独立。 |
+| 8、12 | `profiles/open-swe100-four-layer/mtp/fixed/REPORT.md`、同目录 `summary.csv` | 40K 单卡第 7–10 层。242.05 µs 是 BS16、MTP3 后续步配对节省中位数；不是整网单 token 节省。 |
+| 9 | `integration/README.md`、`echo_plan.py`、`integration/echo_sparse_kv.py` | 同一请求在同一主模型层的多行查询共用热槽，各行按自己的槽号清单读取。图中八次访问、两条补入均为示意。 |
 | 13 | `profiles/full-200k/mindstudio/load-coverage.csv.gz`、同目录 `LOAD_COVERAGE.md` | 只统计 history。图示取 BS32、rank 6、回放 2、消费层 44。2,688 次均在同步点前就绪，不能据此直接推算吞吐。 |
 | 14 | `profiles/open-swe-256k/REPORT.md`、同目录 `decode-evidence.json.gz` | 八卡同版串行与预取对照，每档一轮。45 对请求各 1,024 个输出 ID 一致；两模式均有与 TP8 预填充参考不一致的请求。 |
 | 15–16 | `profiles/page-prefetch/REPORT.md`、同目录 `runs.csv`、`owners.csv.gz` | 八卡 256K、16 路、每请求 512 个输出，三轮中位数。组首先按请求选行，再按逻辑页号取值。按行查询的 +5.94% 与第 14 页的预取收益来自不同实验，不能叠加。 |
